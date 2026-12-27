@@ -1,0 +1,116 @@
+<!doctype html><html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>梁應力與摩爾圓計算器</title>
+<meta name="claude:search" content="梁應力與摩爾圓計算器。輸入跨度、斷面、載重或平面應力，列出彎矩、剪力、正向應力、剪應力、主應力的計算過程，並繪製應力元素與 Mohr 圓。">
+<style>
+:root{color-scheme:light;--bg:#f3f6f5;--card:#fff;--ink:#172c2a;--mut:#5b706d;--line:#cbd9d6;--acc:#b3263a;--blue:#1d5fa8;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){color-scheme:dark;--bg:#101b1a;--card:#192827;--ink:#e6efed;--mut:#9bb0ac;--line:#345;--acc:#ff7d8c;--blue:#79b4f5}}
+:root[data-theme=dark]{color-scheme:dark;--bg:#101b1a;--card:#192827;--ink:#e6efed;--mut:#9bb0ac;--line:#345;--acc:#ff7d8c;--blue:#79b4f5}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.7 system-ui,"Noto Sans TC",sans-serif}
+main{max-width:640px;margin:auto;padding:16px}h1{font-size:1.35rem;margin:0 0 8px}h2{font-size:1.05rem;border-bottom:2px solid var(--acc);margin:20px 0 8px}
+label{display:block;font-size:.85rem;color:var(--mut)}input,select{width:100%;font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--card);color:var(--ink)}
+.g{align-items:end;display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.step{background:var(--card);border-left:3px solid var(--line);padding:10px 12px;margin:8px 0;overflow-x:auto;white-space:nowrap;display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 4px;line-height:1.25}
+.frac>.num{border-bottom:1.5px solid var(--ink);padding:0 5px 2px}
+.frac>.den{padding:2px 5px 0}
+b{color:var(--acc)}svg{width:100%;max-width:360px;display:block;margin:8px auto;fill:none;stroke:var(--ink)}svg text{fill:var(--ink);stroke:none;font-size:12px}
+p{color:var(--mut);font-size:.85rem}
+#cards{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
+#cards button{font:inherit;font-size:.85rem;line-height:1.4;padding:6px;background:var(--card);color:var(--ink);border:2px solid var(--line);border-radius:6px;cursor:pointer}
+#cards button:last-child{grid-column:1/-1}#cards button[aria-checked=true]{border-color:var(--acc);font-weight:700}
+#cards svg{margin:0 auto;max-width:200px}.q{background:var(--card);border:1px solid var(--line);border-radius:6px;padding:10px 12px;margin:8px 0}.q strong{display:block;font-size:1.25rem;color:var(--acc);margin-top:4px}.q .fm{display:flex;align-items:center;gap:4px;margin:4px 0;font-size:.95rem;color:var(--mut)}summary{cursor:pointer;margin:16px 0;font-weight:700}
+</style></head><body><main>
+<h1>梁應力與摩爾圓計算器</h1>
+<p>先看圖，點選和題目一樣的那一個。</p><div id="cards" role="radiogroup" aria-label="梁的形式"></div><input type="hidden" id="type" value="1">
+<div id="beam"><div class="g">
+<label>力的單位（照題目選）<select id="bunit"><option value="tf">公噸力 tf（應力 kgf/cm²）</option><option value="kN">千牛頓 kN（應力 N/cm²）</option></select></label>
+<label>梁全長 L（公尺 m）<input id="L" type="number" step="any" value="9"></label>
+<label id="lw"><span id="lwText">整根均勻的力 w（每公尺幾公噸力 tf/m）</span><input id="w" type="number" step="any" value="1"></label>
+<label id="lp"><span id="lpText">單一向下的力 P（公噸力 tf）</span><input id="P" type="number" step="any" value="1"></label>
+<label>斷面寬 b（公分 cm）<input id="b" type="number" step="any" value="30"></label>
+<label>斷面高 h（公分 cm）<input id="h" type="number" step="any" value="100"></label>
+<label>要算斷面哪裡（題目沒說就選受拉緣）<select id="pos"><option value="t">受拉緣</option><option value="c">受壓緣</option><option value="n">中性軸</option></select></label></div>
+<p>預設的 b、w、P 只是示範值，請改成題目的數值。</p></div>
+<div id="pt"><p>步驟：看下圖，在題目裡找到相同代號的數字，填進同號的格子。注意單位。格內目前是範例，請改成你的題目。</p>
+<svg viewBox="0 0 340 190" role="img" aria-label="輸入位置說明圖"><path d="M30,35V135M30,45l-12,12M30,70l-12,12M30,95l-12,12M30,120l-12,12M30,55H240V115H30M265,55h40v60h-40z"/><circle cx="80" cy="75" r="3"/><text x="85" y="88">C 點</text>
+<path style="stroke:var(--acc);stroke-width:2" d="M240,15V52M235,44l5,8l5,-8"/><text x="248" y="25">① 力 P</text>
+<path style="stroke:var(--blue)" d="M30,165H240M30,159v12M240,159v12M30,140H80M30,134v12M80,134v12M80,55V72M76,59l4,-4l4,4M76,68l4,4l4,-4M265,128H305M315,55V115"/>
+<text x="110" y="182">② 梁全長 L</text><text x="88" y="144">③ 牆到 C 的距離</text><text x="90" y="68">④ 梁頂往下到 C</text><text x="260" y="145">⑤ 寬 b</text><text x="270" y="40">斷面</text><text x="318" y="80">⑥</text><text x="318" y="96">高</text></svg><div class="g"><label>① 向下的力 P（千牛頓 kN）<input id="cP" type="number" inputmode="decimal" step="any" value="5"></label><label>② 梁全長 L（公尺 m）<input id="cL" type="number" inputmode="decimal" step="any" value="6"></label><label>③ 牆到 C 的水平距離（公尺 m）<input id="cx" type="number" inputmode="decimal" step="any" value="1"></label><label>④ 梁頂往下到 C（公分 cm）<input id="cd" type="number" inputmode="decimal" step="any" value="10"></label><label>⑤ 斷面寬 b（公分 cm）<input id="cb" type="number" inputmode="decimal" step="any" value="30"></label><label>⑥ 斷面高 h（公分 cm）<input id="ch" type="number" inputmode="decimal" step="any" value="50"></label></div></div>
+<div id="free" class="g"><label>單位（照題目選）<select id="unit"><option>kgf/cm²</option><option>psi</option><option>N/cm²</option><option>kPa</option><option>MPa</option></select></label><label>σx 左右方向的應力（向外拉填正，向內壓填負）<input id="sx" type="number" step="any" value="-50"></label>
+<label>σy 上下方向的應力（向外拉填正，向內壓填負）<input id="sy" type="number" step="any" value="150"></label>
+<label>τ 剪應力（右邊那面箭頭向上填正，向下填負）<input id="t" type="number" step="any" value="-100"></label></div>
+<div id="out" aria-live="polite"></div></main>
+<script>
+const $=i=>document.getElementById(i),v=i=>parseFloat($(i).value),f=x=>(Math.round(x*100)/100+0).toString(),p=x=>x<0?'('+f(x)+')':f(x);
+const Fr=(n,d)=>`<span class="frac"><span class="num">${n}</span><span class="den">${d}</span></span>`;
+const S=a=>a.map(s=>'<div class="step">'+s+'</div>').join('');
+function arrow(x1,y1,x2,y2,c){const a=Math.atan2(y2-y1,x2-x1),q=d=>(x2-8*Math.cos(a+d))+','+(y2-8*Math.sin(a+d));
+return `<path style="stroke:${c}" d="M${x1},${y1}L${x2},${y2}M${q(.45)}L${x2},${y2}L${q(-.45)}"/>`}
+// 元素以 ang（逆時針）旋轉；n1、n2 為兩組面的正向應力，tau 為剪應力
+function elem(title,ang,n1,n2,tau){
+const z=x=>Math.abs(x)<.005;let g0='<rect x="135" y="95" width="70" height="70"/>',lb='';
+for(const k of [0,1,2,3]){const n=k%2?n2:n1,t=k%2?-tau:tau;let g='';
+if(!z(n))g+=n>0?arrow(210,130,250,130,'var(--blue)'):arrow(250,130,210,130,'var(--blue)');
+if(!z(t))g+=t>0?arrow(213,158,213,102,'var(--acc)'):arrow(213,102,213,158,'var(--acc)');
+g0+=`<g transform="rotate(${-k*90} 170 130)">${g}</g>`;
+const r=(ang+k*90)*Math.PI/180,x=170+112*Math.cos(r),y=150-112*Math.sin(r);
+lb+=`<text text-anchor="middle" x="${x}" y="${y}">${z(n)?'σ=0':(n>0?'拉 ':'壓 ')+f(Math.abs(n))}</text>`+(z(t)?'':`<text text-anchor="middle" x="${x}" y="${y+15}" style="fill:var(--acc)">剪 ${f(Math.abs(t))}</text>`)}
+return `<svg viewBox="0 0 340 300" role="img" aria-label="${title}"><text x="8" y="16">${title}，θ=${f(ang)}°（逆時針為正）</text><g transform="translate(0 20)"><g transform="rotate(${-ang} 170 130)">${g0}</g></g>${lb}</svg>`}
+function circle(sx,sy,t,c,R){
+// 縱軸向上＝順時針剪應力：X=(σx,−τ)、Y=(σy,τ)、OP=(σx,τ)
+const k=80/Math.max(Math.abs(c)+R,R,1e-9),X=v=>170+v*k,Y=v=>150-v*k,s1=c+R,s2=c-R,cx=X(c);
+const pt=(a,b,col)=>`<circle cx="${X(a)}" cy="${Y(b)}" r="3.5" style="fill:${col};stroke:${col}"/>`;
+const tx=(x,y,w,a='middle')=>`<text text-anchor="${a}" x="${x}" y="${y}">${w}</text>`;
+const names={};[['X',sx,-t],['Y',sy,t],['OP',sx,t]].forEach(([n,a,b])=>{const key=f(a)+', '+f(b);(names[key]??={a,b,n:[]}).n.push(n)});
+let pts='';for(const key in names){const q=names[key],right=q.a>=c;pts+=pt(q.a,q.b,'var(--blue)')+tx(X(q.a)+(right?6:-6),Y(q.b)+(q.b>0?-7:q.b<0?15:-7),q.n.join('＝'),right?'start':'end')}
+const op=R>=1e-9?`<path style="stroke:var(--blue)" d="M${X(sx)},${Y(t)}L${X(s1)},150"/><path style="stroke:#7c4dff" d="M${X(sx)},${Y(t)}L${X(s2)},150"/>`:'';
+const list=[['圓心 C',c,0],['半徑頂點',c,R],['半徑底點',c,-R],['σ1 點',s1,0],['σ2 點',s2,0],['X 點',sx,-t],['Y 點',sy,t],['OP 點',sx,t]];
+return `<svg viewBox="0 0 340 450" role="img" aria-label="Mohr 圓">${tx(8,16,'Mohr 圓（縱軸向上＝順時針剪應力）','start')}<path d="M20,150H325M170,45V255" style="stroke:var(--mut)"/><circle cx="${cx}" cy="150" r="${R*k}"/><path style="stroke:var(--acc);stroke-dasharray:4,3" d="M${cx},${Y(R)}V${Y(-R)}"/><path style="stroke:var(--acc)" d="M${X(sx)},${Y(-t)}L${X(sy)},${Y(t)}"/>${op}${pt(c,0,'var(--acc)')}${pt(c,R,'var(--acc)')}${pt(c,-R,'var(--acc)')}${pts}${tx(cx,168,'C('+f(c)+', 0)')}${tx(cx,Y(R)-18,'('+f(c)+', '+f(R)+')')}${tx(cx,Y(-R)+28,'('+f(c)+', '+f(-R)+')')}${tx(X(s1)+4,167,f(s1),'start')}${tx(X(s2)-4,167,f(s2),'end')}${tx(330,146,'σ')}${tx(8,290,'各點座標 (σ, 縱軸)　半徑 R='+f(R),'start')}${list.map(([n,a,b],i)=>tx(30,312+i*18,n,'start')+tx(130,312+i*18,'('+f(a)+', '+f(b)+')','start')).join('')}</svg>`}
+
+const wall='<path d="M20,12V62M20,18l-9,9M20,32l-9,9M20,46l-9,9"/>',ss='<circle cx="22" cy="49" r="7"/><path d="M178,42l-9,15h18zM10,58h24M164,58h28"/>';
+const udl=x=>`<path style="stroke:var(--blue)" d="M${x},20H178`+[0,1,2,3,4,5,6].map(i=>{const n=x+i*(178-x)/6;return `M${n},20V40M${n-3},34l3,6l3,-6`}).join('')+'"/>';
+const load=x=>`<path style="stroke:var(--blue);stroke-width:2.5" d="M${x},10V40M${x-5},32l5,8l5,-8"/>`;
+const pics=[[1,'兩端支撐，整根均勻受力',ss+udl(22)],[2,'一端固定，整根均勻受力',wall+udl(20)],[3,'兩端支撐，一個集中力',ss+load(74)],[4,'一端固定，一個集中力',wall+load(125)],[5,'懸臂端點受力，求任一點 C',wall+load(176)+'<circle cx="60" cy="37" r="2.5"/><text x="66" y="38">C</text>'],[0,'我已經知道應力（σx、σy、τ）','<path d="M75,17h50v40h-50zM128,37h30M150,32l8,5l-8,5M72,37H42M50,32l-8,5l8,5M100,14V2M95,8l5,-6l5,6"/>']];
+$('cards').innerHTML=pics.map(([k,n,g])=>`<button type="button" role="radio" data-k="${k}"><svg viewBox="0 0 200 66" aria-hidden="true">${g}${k?'<path style="stroke-width:3" d="M'+(k==2||k==4||k==5?20:22)+',42H178"/>':''}</svg>${n}</button>`).join('');
+$('cards').onclick=e=>{const c=e.target.closest('button');if(c){$('type').value=c.dataset.k;calc()}};
+const Q=(n,fm,val)=>`<div class="q">${n}<div class="fm">${fm}</div><strong>${val}</strong></div>`;
+function calc(){
+document.querySelectorAll('#cards button').forEach(c=>c.setAttribute('aria-checked',c.dataset.k==$('type').value));
+const ty=+$('type').value;$('beam').style.display=ty&&ty<5?'':'none';$('pt').style.display=ty==5?'':'none';$('free').style.display=ty?'none':'';
+$('lw').style.display=ty<3?'':'none';$('lp').style.display=ty>2?'':'none';
+let h='',quick='',sx,sy,t,u='';
+if(ty==5){
+const F=v('cP'),L=v('cL'),x=v('cx'),d=v('cd'),b=v('cb'),H=v('ch');
+if(!(F>=0&&L>0&&b>0&&H>0&&x>=0&&x<=L&&d>=0&&d<=H)){$('out').innerHTML='<p>請確認：x 要在 0 到 L 之間，深度要在 0 到 h 之間，其他數值不可為負或空白。</p>';return}
+const M=F*(L-x),I=b*H**3/12,y=H/2-d,yBar=(H-d)/2,Qs=b*d*yBar;
+sx=M*100*y/I*1e3;sy=0;const tc=F*Qs/(I*b)*1e3;t=-tc;u=' N/cm²';
+quick='<h2>快速答案（C 點）</h2>'+Q('彎矩','M<sub>c</sub> = P × (L − x)',f(M)+' kN·m')+Q('剪力','V<sub>c</sub> = P',f(F)+' kN')+Q('正向應力（正為拉，負為壓）','σ<sub>c</sub> = '+Fr('M·y','I'),f(sx)+' N/cm²')+Q('剪應力（大小）','τ<sub>c</sub> = '+Fr('V·Q','b·I'),f(tc)+' N/cm²');
+h+='<h2>1. 彎矩與剪力</h2>'+S([`M<sub>c</sub> = P × (L − x) = ${f(F)} × (${f(L)} − ${f(x)}) = <b>${f(M)} kN·m</b>（上緣受拉）`,`V<sub>c</sub> = P = <b>${f(F)} kN</b>`])+'<h2>2. 正向應力與剪應力（對照筆記分數寫法）</h2>'+S([`I = `+Fr('b·h³','12')+` = `+Fr(`${f(b)} × ${f(H)}³`,'12')+` = <b>${f(I)} cm⁴</b>`,`y = `+Fr('h','2')+` − 深度 = ${f(H/2)} − ${f(d)} = <b>${f(y)} cm</b>`,`σ<sub>c</sub> = `+Fr('M·y','I')+` = `+Fr(`${f(M*1000)} × 100 × ${p(y)}`,`${f(b)} × ${f(H)}³ / 12`)+` = <b>${f(sx)} N/cm²</b>`,`Q = ȳ · A = (${f(y)} + ${f(d/2)}) × (${f(b)} × ${f(d)}) = <b>${f(Qs)} cm³</b>`,`τ<sub>c</sub> = `+Fr('V·Q','b·I')+` = `+Fr(`${f(F*1000)} × ${f(b)} × ${f(d)} × ${f(yBar)}`,`${f(b)} × ${f(b)} × ${f(H)}³ / 12`)+` = <b>${f(tc)} N/cm²</b>`,`元素：σx = ${f(sx)}，σy = 0，τ = ${f(t)} N/cm²`]);
+}else if(ty){
+const bu=$('bunit').value,isKN=bu==='kN';
+const fU=isKN?'kN':'tf',mU=isKN?'kN·m':'tf·m',sU=isKN?'N/cm²':'kgf/cm²';
+$('lwText').textContent=`整根均勻的力 w（每公尺幾${isKN?'千牛頓 kN/m':'公噸力 tf/m'}）`;
+$('lpText').textContent=`單一向下的力 P（${isKN?'千牛頓 kN':'公噸力 tf'}）`;
+const L=v('L'),b=v('b'),H=v('h'),q=ty<3?v('w'):v('P');
+if(!(L>0&&b>0&&H>0&&q>=0)){$('out').innerHTML='<p>請輸入大於 0 的 L、b、h，載重不可為負。</p>';return}
+let M,V,s;
+if(ty==1){V=q*L/2;M=q*L*L/8;s=[`R<sub>A</sub> = R<sub>B</sub> = `+Fr('wL','2')+` = `+Fr(`${f(q)} × ${f(L)}`,'2')+` = <b>${f(V)} ${fU}</b>`,`V<sub>max</sub> = `+Fr('wL','2')+` = <b>${f(V)} ${fU}</b>（支承端）`,`M<sub>max</sub> = `+Fr('wL²','8')+` = `+Fr(`${f(q)} × ${f(L)}²`,'8')+` = <b>${f(M)} ${mU}</b>（中點）`]}
+if(ty==2){V=q*L;M=q*L*L/2;s=[`R<sub>A</sub> = wL = <b>${f(V)} ${fU}</b>`,`V<sub>max</sub> = <b>${f(V)} ${fU}</b>（A端）`,`M<sub>max</sub> = `+Fr('wL²','2')+` = `+Fr(`${f(q)} × ${f(L)}²`,'2')+` = <b>${f(M)} ${mU}</b>（A端，上緣受拉）`]}
+if(ty==3){V=2*q/3;M=2*q*L/9;s=[`R<sub>A</sub> = `+Fr('2P','3')+` = <b>${f(V)} ${fU}</b>，R<sub>B</sub> = `+Fr('P','3')+` = <b>${f(q/3)} ${fU}</b>`,`V<sub>max</sub> = <b>${f(V)} ${fU}</b>（A 到 P 之間）`,`M<sub>max</sub> = `+Fr('2PL','9')+` = `+Fr(`2 × ${f(q)} × ${f(L)}`,'9')+` = <b>${f(M)} ${mU}</b>（x=L/3）`]}
+if(ty==4){V=q;M=2*q*L/3;s=[`R<sub>A</sub> = P = <b>${f(q)} ${fU}</b>`,`V<sub>max</sub> = P = <b>${f(V)} ${fU}</b>`,`M<sub>max</sub> = `+Fr('2PL','3')+` = `+Fr(`2 × ${f(q)} × ${f(L)}`,'3')+` = <b>${f(M)} ${mU}</b>（A端，上緣受拉）`]}
+const Z=b*H*H/6,sg=M*1e5/Z,tm=1.5*V*1000/(b*H);
+h+='<h2>1. 彎矩與剪力</h2>'+S(s)+'<h2>2. 正向應力與剪應力</h2>'+S([`Z = `+Fr('bh²','6')+` = `+Fr(`${f(b)} × ${f(H)}²`,'6')+` = <b>${f(Z)} cm³</b>`,`σ = `+Fr('M','Z')+` = `+Fr(`${f(M)} × 10⁵`,f(Z))+` = <b>${f(sg)} ${sU}</b>`,`τ = `+Fr('1.5 V','b·h')+` = `+Fr(`1.5 × ${f(V)} × 1000`,`${f(b)} × ${f(H)}`)+` = <b>${f(tm)} ${sU}</b>`]);
+quick='<h2>快速答案</h2>'+Q('彎矩（梁被彎的程度）',['','M = '+Fr('wL²','8'),'M = '+Fr('wL²','2'),'M = '+Fr('2PL','9'),'M = '+Fr('2PL','3')][ty],f(M)+' '+mU)+Q('剪力（梁被剪斷的力）',['','V = '+Fr('wL','2'),'V = wL','V = '+Fr('2P','3'),'V = P'][ty],f(V)+' '+fU)+Q('正向應力（拉或壓）','σ = '+Fr('600000 M','b·h²'),f(sg)+' '+sU)+Q('剪應力（錯開的力）','τ = '+Fr('1500 V','b·h'),f(tm)+' '+sU);
+const P=$('pos').value;sx=P=='t'?sg:P=='c'?-sg:0;sy=0;t=P=='n'?-tm:0;u=' '+sU;
+h+=S([`所選元素：σx = ${f(sx)}，σy = 0，τ = ${f(t)}${u}`]);
+}else{sx=v('sx');sy=v('sy');t=v('t');u=' '+$('unit').value;if([sx,sy,t].some(isNaN)){$('out').innerHTML='<p>請填入 σx、σy、τ。</p>';return}}
+const c=(sx+sy)/2,d=(sx-sy)/2,R=Math.hypot(d,t),a=R<1e-9?0:Math.atan2(t,d)*90/Math.PI,as=a-45<-90?a+135:a-45;
+const num2t=2*t,denDx=sx-sy,tanVal=Math.abs(denDx)<1e-9?'∞':f(num2t/denDx);
+h+='<h2>3. 主應力（莫爾圓）</h2>'+S([`σ<sub>avg</sub> = `+Fr('σ<sub>x</sub> + σ<sub>y</sub>','2')+` = `+Fr(`${p(sx)} + ${p(sy)}`,'2')+` = <b>${f(c)}${u}</b>`,`半徑 R = √(${p(d)}² + ${p(t)}²) ≈ <b>${f(R)}${u}</b>`,`σ<sub>1</sub> = σ<sub>avg</sub> + R = ${f(c)} + ${f(R)} = <b>${f(c+R)}${u}</b>`,`σ<sub>2</sub> = σ<sub>avg</sub> − R = ${f(c)} − ${f(R)} = <b>${f(c-R)}${u}</b>`,`tan(2θ<sub>p</sub>) = `+Fr('2τ<sub>xy</sub>','σ<sub>x</sub> − σ<sub>y</sub>')+` = `+Fr(`2${p(t)}`,`${f(sx)} − ${p(sy)}`)+` = `+Fr(f(num2t),f(denDx))+` = <b>${tanVal}</b>`,R<1e-9?'任何面都是主平面':`主應力面：σ₁ 在 θ = <b>${f(a)}°</b>，σ₂ 在 θ = <b>${f(a>0?a-90:a+90)}°</b>（逆時針為正）`,`τ<sub>max</sub> = R = <b>${f(R)}${u}</b>，θ<sub>s</sub> = <b>${f(as)}°</b>，該面 σ = <b>${f(c)}</b>`,`圓方程式 (σ<sub>θ</sub> − ${p(c)})² + (τ<sub>θ</sub> − 0)² = ${f(R)}²`]);
+h+='<h2>4. 應力狀態繪製</h2>'+elem('原應力元素',0,sx,sy,t)+elem('主應力元素',a,c+R,c-R,0)+elem('最大剪應力元素',as,c,c,R)+circle(sx,sy,t,c,R);
+const op=document.querySelector('#out details')?.open;
+const main=Q('主應力（最大與最小）','σ₁、σ₂ = 圓心 ± 半徑',f(c+R)+' ／ '+f(c-R)+u)+Q('最大剪應力','τ<sub>max</sub> = 半徑',f(R)+u);
+$('out').innerHTML=(quick||'<h2>快速答案</h2>')+main+'<details'+(op?' open':'')+'><summary>看完整計算過程與圖</summary>'+h+'</details>'}
+document.querySelectorAll('input,select').forEach(e=>e.addEventListener('input',calc));calc();
+</script></body></html>
